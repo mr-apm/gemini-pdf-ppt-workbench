@@ -1,0 +1,28 @@
+# Local runtime data, tokens & cache (NEVER commit)
+data/
+logs/
+.venv/
+__pycache__/
+*.pyc
+*.log
+*.pid
+
+# Auto-generated local bridge configs containing runtime tokens
+extension/companion-config.js
+*token*.txt
+
+# User personal layout reference images & ratings
+layouts/*.png
+layouts/*.jpg
+layouts/*.jpeg
+layouts/*.webp
+layouts/*.gif
+layouts/*.bmp
+layouts/**/.layout-ratings.json
+layouts/.layout-ratings.json
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

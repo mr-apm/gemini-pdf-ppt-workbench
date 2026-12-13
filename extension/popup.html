@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini 批注与上传助手</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 332px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f7f8fa;
+      color: #1f2937;
+      padding: 13px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+    .logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #4e7e4e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .title h1 { font-size: 13.5px; font-weight: 700; color: #111827; line-height: 1.3; }
+    .title p { font-size: 11px; color: #64748b; margin-top: 1px; }
+    .section-label {
+      font-size: 11px;
+      color: #64748b;
+      margin: 8px 0 6px 2px;
+      font-weight: 500;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .card:hover { border-color: #c7dec7; background: #fbfdfb; }
+    .card.highlight { border-color: #c7dec7; }
+    .card.disabled { opacity: 0.5; cursor: not-allowed; }
+    .card-static { cursor: default; }
+    .card-static:hover { border-color: #e5e7eb; background: #ffffff; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+    .card-title { font-size: 12.5px; font-weight: 600; color: #1f2937; }
+    .badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .badge-red { background: #f1f5f9; color: #475569; }
+    .badge-green { background: #edf5ed; color: #3f6a3f; }
+    .badge-blue { background: #f1f5f9; color: #475569; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-err { background: #fee2e2; color: #b91c1c; }
+    .card-desc { font-size: 11px; color: #64748b; line-height: 1.45; }
+
+    .hub-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+    .hub-dots { display: flex; align-items: center; gap: 7px; }
+    .hub-dot-item { display: inline-flex; align-items: center; gap: 3px; }
+    .hub-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      display: inline-block;
+    }
+    .hub-dot.on { background: #3f6a3f; }
+    .hub-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .hub-btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .hub-btn {
+      appearance: none;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #1f2937;
+      border-radius: 7px;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .hub-btn:hover { background: #eef4ee; border-color: #c7dec7; color: #2f552f; }
+    .hub-btn.active { background: #edf5ed; border-color: #9ec59e; color: #2f552f; }
+    .hub-btn.danger { color: #b91c1c; }
+    .hub-btn.danger:hover { background: #fef2f2; border-color: #fecaca; }
+    .hub-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hub-folders-wrap {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .hub-folders-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #475569;
+      cursor: pointer;
+      user-select: none;
+    }
+    .hub-folders-list {
+      margin-top: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+    .hub-folders-list.open { display: flex; }
+    .hub-folder-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #334155;
+      background: #f8fafc;
+      border: 1px solid #eef2f7;
+      border-radius: 6px;
+      padding: 4px 7px;
+    }
+    .hub-folder-path {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10.5px;
+    }
+    .slider-row {
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 11.5px;
+      color: #334155;
+    }
+    .slider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+    .slider-val {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      color: #3f6a3f;
+      font-weight: 600;
+    }
+    .v-range {
+      width: 100%;
+      height: 4px;
+      accent-color: #4e7e4e;
+      cursor: pointer;
+    }
+    .sliders-disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    /* Voyager-style forest-green pill toggle switch */
+    .opt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 12px;
+      color: #334155;
+    }
+    .opt-row label { cursor: pointer; user-select: none; }
+    .v-switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+    .v-switch input { opacity: 0; width: 0; height: 0; }
+    .v-slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: background 0.18s ease;
+    }
+    .v-slider::before {
+      content: "";
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      left: 2px;
+      top: 2px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      transition: transform 0.18s ease;
+    }
+    .v-switch input:checked + .v-slider { background: #4e7e4e; }
+    .v-switch input:checked + .v-slider::before { transform: translateX(15px); }
+
+    .glu-log {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.45;
+      word-break: break-all;
+    }
+    .glu-ok { color: #3f6a3f; font-weight: 600; }
+    .glu-err { color: #dc2626; font-weight: 600; }
+    .status {
+      font-size: 11px;
+      color: #b45309;
+      margin-top: 4px;
+      min-height: 14px;
+      line-height: 1.4;
+      padding: 0 2px;
+    }
+    .footer {
+      font-size: 10.5px;
+      color: #94a3b8;
+      text-align: center;
+      margin-top: 6px;
+    }
+    kbd {
+      background: #e5e7eb;
+      color: #374151;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9V6a2 2 0 0 1 2-2h3"/><path d="M15 4h3a2 2 0 0 1 2 2v3"/>
+        <path d="M20 15v3a2 2 0 0 1-2 2h-3"/><path d="M9 20H6a2 2 0 0 1-2-2v-3"/>
+        <rect x="8.5" y="8.5" width="7" height="7" rx="1"/>
+      </svg>
+    </div>
+    <div class="title">
+      <h1>Canvas &amp; PPT/PDF 批注助手</h1>
+      <p>极简框选 · PPT 直开工作台 · 右键静默上传</p>
+    </div>
+  </div>
+
+  <div class="section-label">批注入口</div>
+
+  <div class="card" id="btn-canvas-mode">
+    <div class="card-head">
+      <span class="card-title">网页端 Canvas 直接框选</span>
+      <span class="badge badge-red">Alt + A</span>
+    </div>
+    <div class="card-desc">在当前 Gemini 页面直接画框写修改意见，一键回填。</div>
+  </div>
+
+  <div class="card highlight" id="btn-direct-import">
+    <div class="card-head">
+      <span class="card-title">直连当前网页预览文档</span>
+      <span class="badge badge-green">免下载</span>
+    </div>
+    <div class="card-desc">把 Gemini 右侧预览的 PDF / PPT 拉入工作台（翻页按 Alt+S 追加）。</div>
+  </div>
+
+  <div class="card" id="btn-pdf-mode">
+    <div class="card-head">
+      <span class="card-title">打开 PDF / PPT 批注工作台</span>
+      <span class="badge badge-blue">支持直拖 PPT</span>
+    </div>
+    <div class="card-desc">直接拖入本地 PPTX、PDF、Word 或图片，跨页框选后回传 Gemini。</div>
+  </div>
+
+  <div class="section-label">右键后台上传</div>
+
+  <div class="card card-static" id="card-local-upload">
+    <div class="card-head">
+      <span class="card-title">本机后台静默微桥</span>
+      <span class="badge badge-amber" id="glu-badge">检测中</span>
+    </div>
+    <div class="opt-row">
+      <label for="glu-append-note">输入框附带本地原文件路径</label>
+      <label class="v-switch">
+        <input type="checkbox" id="glu-append-note" checked />
+        <span class="v-slider"></span>
+      </label>
+    </div>
+    <div class="opt-row">
+      <label for="glu-auto-send">上传完成后自动点击发送</label>
+      <label class="v-switch">
+        <input type="checkbox" id="glu-auto-send" />
+        <span class="v-slider"></span>
+      </label>
+    </div>
+    <div class="glu-log" id="glu-last-log">尚无后台上传记录</div>
+  </div>
+
+  <div class="section-label">Local Master Hub 本机中控</div>
+
+  <div class="card card-static" id="card-hub-control">
+    <div class="card-head">
+      <span class="card-title">本地 MCP 服务与穿透</span>
+      <span class="badge badge-amber" id="ghc-badge">检测中</span>
+    </div>
+    <div class="hub-meta">
+      <div class="hub-dots">
+        <span class="hub-dot-item"><i class="hub-dot" id="ghc-dot-core"></i>Core</span>
+        <span class="hub-dot-item"><i class="hub-dot" id="ghc-dot-admin"></i>Admin</span>
+        <span class="hub-dot-item"><i class="hub-dot" id="ghc-dot-tunnel"></i>Tunnel</span>
+      </div>
+      <span id="ghc-tabs-count">Gemini 页面: -</span>
+    </div>
+
+    <div class="hub-btn-row">
+      <button class="hub-btn" id="ghc-btn-auto" type="button">▶ 自动(Auto)</button>
+      <button class="hub-btn" id="ghc-btn-http2" type="button">⚡ HTTP/2</button>
+      <button class="hub-btn danger" id="ghc-btn-stop" type="button">■ 停止</button>
+    </div>
+
+    <div class="opt-row">
+      <label for="ghc-auto-wake">打开 Gemini 自动唤醒 Hub</label>
+      <label class="v-switch">
+        <input type="checkbox" id="ghc-auto-wake" checked />
+        <span class="v-slider"></span>
+      </label>
+    </div>
+    <div class="opt-row">
+      <label for="ghc-auto-stop">全部 Gemini 窗口关闭后自动停服</label>
+      <label class="v-switch">
+        <input type="checkbox" id="ghc-auto-stop" checked />
+        <span class="v-slider"></span>
+      </label>
+    </div>
+
+    <div class="hub-folders-wrap">
+      <div class="hub-folders-toggle" id="ghc-folders-toggle">
+        <span id="ghc-folders-summary">📂 授权文件夹（2秒热生效）</span>
+        <span id="ghc-folders-arrow">▸</span>
+      </div>
+      <div class="hub-folders-list" id="ghc-folders-list"></div>
+    </div>
+
+    <div class="hub-btn-row-2">
+      <button class="hub-btn" id="ghc-btn-admin" type="button">🌐 Web 管理台</button>
+      <button class="hub-btn" id="ghc-btn-console" type="button">⌨ 终端控制台</button>
+    </div>
+
+    <div class="opt-row">
+      <span>批注悬浮球（可页面内自由拖动）</span>
+      <button class="hub-btn" id="gca-reset-orb" type="button" style="padding:3px 9px;">重置位置</button>
+    </div>
+    <div class="opt-row">
+      <label for="gca-sync-voyager-pill">对齐 Voyager 底部用量条</label>
+      <label class="v-switch">
+        <input type="checkbox" id="gca-sync-voyager-pill" />
+        <span class="v-slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="section-label">输入框与图片紧凑排版</div>
+
+  <div class="card card-static" id="card-compact-composer">
+    <div class="card-head">
+      <span class="card-title">压缩输入框高度与插入图片</span>
+      <label class="v-switch">
+        <input type="checkbox" id="gca-compact-composer" checked />
+        <span class="v-slider"></span>
+      </label>
+    </div>
+    <div class="card-desc">实时生效、不干扰 Voyager 宽度，所有图片与 PDF/文档统一单行紧凑显示。</div>
+
+    <div class="opt-row">
+      <label for="gca-inline-composer">打字不跳到 + 上方（保持同行）</label>
+      <label class="v-switch">
+        <input type="checkbox" id="gca-inline-composer" checked />
+        <span class="v-slider"></span>
+      </label>
+    </div>
+
+    <div id="gca-compact-sliders">
+      <div class="slider-row">
+        <div class="slider-head">
+          <label for="gca-min-h">输入框紧凑高度（联动留白与底栏）</label>
+          <span class="slider-val" id="gca-min-h-val">20px</span>
+        </div>
+        <input class="v-range" type="range" id="gca-min-h" min="12" max="68" step="2" value="20" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head">
+          <label for="gca-max-h">多行文本上限高度</label>
+          <span class="slider-val" id="gca-max-h-val">160px</span>
+        </div>
+        <input class="v-range" type="range" id="gca-max-h" min="80" max="360" step="10" value="160" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head">
+          <label for="gca-img-size">图片/PDF/文件等比缩放（悬停图看大图）</label>
+          <span class="slider-val" id="gca-img-size-val">60%</span>
+        </div>
+        <input class="v-range" type="range" id="gca-img-size" min="40" max="100" step="5" value="60" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-static" id="card-vault-bridge" style="margin-bottom:10px;">
+    <div class="card-head">
+      <span class="card-title">本地对话记忆与实时监听 (:28797)</span>
+      <span class="badge" id="gca-companion-badge" style="font-size:11px;padding:2px 7px;border-radius:999px;background:rgba(148,163,184,0.18);color:#94a3b8;">检测中</span>
+    </div>
+    <div class="card-desc">对话自动增量归档；输入框打字 <code>@@</code> 可跨对话接力引用。</div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button type="button" id="btn-toggle-sidebar" style="flex:1;padding:6px 10px;border-radius:7px;border:none;background:#4e7e4e;color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;">展开右侧边栏 (Alt+B)</button>
+      <button type="button" id="btn-open-vault" style="padding:6px 10px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;font-size:12px;cursor:pointer;">独立记忆库页</button>
+    </div>
+  </div>
+
+  <div class="status" id="status-msg"></div>
+  <div class="footer">
+    <kbd>Alt</kbd>+<kbd>A</kbd> 框选 · <kbd>Alt</kbd>+<kbd>S</kbd> 连续抓页 · <kbd>Alt</kbd>+<kbd>B</kbd> 侧边栏
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,984 @@
+/* content.css - Draggable Radial Arc Orb Menu + Canvas Overlay Annotator */
+
+#gca-fab-dock {
+  position: fixed;
+  left: calc(100vw - 64px);
+  top: calc(100vh - 136px);
+  width: 44px;
+  height: 44px;
+  z-index: 2147483640;
+  user-select: none;
+  touch-action: none;
+  transition: left 0.2s ease, top 0.2s ease;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+#gca-fab-dock.gca-dragging {
+  transition: none !important;
+}
+
+/* Invisible hover bridge active ONLY while expanded so moving cursor from orb to satellites never flickers */
+#gca-fab-dock .gca-hover-bridge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 174px;
+  height: 174px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#gca-fab-dock.gca-open:not(.gca-dragging) .gca-hover-bridge {
+  pointer-events: auto;
+}
+
+/* Delicate orbital arc guide connecting the 3 radial buttons */
+#gca-fab-dock .gca-orb-arc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 176px;
+  height: 176px;
+  transform: translate(-50%, -50%) scale(0.74);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1.15, 0.36, 1);
+  overflow: visible;
+}
+
+#gca-fab-dock.gca-open:not(.gca-dragging) .gca-orb-arc {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Main draggable circular orb */
+#gca-fab-dock button.gca-orb-main {
+  position: relative;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.82);
+  background: linear-gradient(145deg, #6586ae 0%, #4b6c94 100%);
+  color: #ffffff;
+  cursor: grab;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 22px rgba(71, 102, 140, 0.30), 0 2px 6px rgba(15, 23, 42, 0.14);
+  transition: transform 0.18s cubic-bezier(0.22, 1.25, 0.36, 1), box-shadow 0.2s ease, filter 0.18s ease;
+  outline: none;
+}
+
+#gca-fab-dock button.gca-orb-main:hover,
+#gca-fab-dock.gca-open button.gca-orb-main {
+  transform: scale(1.05);
+  box-shadow: 0 10px 26px rgba(71, 102, 140, 0.38), 0 3px 8px rgba(15, 23, 42, 0.16);
+}
+
+#gca-fab-dock.gca-dragging button.gca-orb-main {
+  cursor: grabbing;
+  transform: scale(0.96);
+  box-shadow: 0 12px 28px rgba(71, 102, 140, 0.42), 0 4px 10px rgba(15, 23, 42, 0.18);
+}
+
+/* 3 radial satellite action buttons */
+#gca-fab-dock button.gca-fab-btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  margin-left: -18px;
+  margin-top: -18px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  border-radius: 50%;
+  cursor: pointer;
+  color: #ffffff;
+  background: #5b7ca3;
+  box-shadow: 0 5px 14px rgba(59, 86, 120, 0.28), 0 1px 3px rgba(15, 23, 42, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(0px, 0px) scale(0.45);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1.28, 0.36, 1),
+    opacity 0.18s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+  outline: none;
+}
+
+#gca-fab-dock button.gca-fab-btn:nth-of-type(2) {
+  transition-delay: 0.035s;
+}
+
+#gca-fab-dock button.gca-fab-btn:nth-of-type(3) {
+  transition-delay: 0.07s;
+}
+
+#gca-fab-dock.gca-open:not(.gca-dragging) button.gca-fab-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(var(--gca-tx, 0px), var(--gca-ty, 0px)) scale(1);
+}
+
+#gca-fab-dock.gca-open:not(.gca-dragging) button.gca-fab-btn:hover {
+  z-index: 10;
+  background: #486991;
+  transform: translate(var(--gca-tx, 0px), var(--gca-ty, 0px)) scale(1.1);
+  box-shadow: 0 7px 18px rgba(59, 86, 120, 0.38), 0 2px 5px rgba(15, 23, 42, 0.16);
+}
+
+#gca-fab-dock.gca-open:not(.gca-dragging) button.gca-fab-btn:active {
+  transform: translate(var(--gca-tx, 0px), var(--gca-ty, 0px)) scale(0.95);
+}
+
+#gca-fab-dock button.gca-fab-primary {
+  background: #4e7e67;
+}
+
+#gca-fab-dock.gca-open:not(.gca-dragging) button.gca-fab-primary:hover {
+  background: #3d6954;
+}
+
+/* Crisp hover label pill placed horizontally outward (left on right/center side, right on left side) so adjacent arc buttons never overlap */
+#gca-fab-dock button.gca-fab-btn::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 10px);
+  left: auto;
+  transform: translate(4px, -50%);
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  padding: 4px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.24);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+#gca-fab-dock.gca-open:not(.gca-dragging) button.gca-fab-btn:hover::after {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+#gca-fab-dock[data-side="left"] button.gca-fab-btn::after {
+  left: calc(100% + 10px);
+  right: auto;
+  transform: translate(-4px, -50%);
+}
+
+#gca-fab-dock[data-side="left"].gca-open:not(.gca-dragging) button.gca-fab-btn:hover::after {
+  transform: translate(0, -50%);
+}
+
+/* Dark theme harmonization */
+html[data-gv-scheme="dark"] #gca-fab-dock button.gca-orb-main,
+body.dark-theme #gca-fab-dock button.gca-orb-main {
+  border-color: rgba(203, 213, 225, 0.36);
+  background: linear-gradient(145deg, #52739a 0%, #3a577a 100%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+html[data-gv-scheme="dark"] #gca-fab-dock button.gca-fab-btn,
+body.dark-theme #gca-fab-dock button.gca-fab-btn {
+  border-color: rgba(203, 213, 225, 0.32);
+  background: #48678c;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+}
+
+html[data-gv-scheme="dark"] #gca-fab-dock.gca-open:not(.gca-dragging) button.gca-fab-btn:hover,
+body.dark-theme #gca-fab-dock.gca-open:not(.gca-dragging) button.gca-fab-btn:hover {
+  background: #5b7da6;
+}
+
+html[data-gv-scheme="dark"] #gca-fab-dock button.gca-fab-primary,
+body.dark-theme #gca-fab-dock button.gca-fab-primary {
+  background: #43705a;
+}
+
+html[data-gv-scheme="dark"] #gca-fab-dock.gca-open:not(.gca-dragging) button.gca-fab-primary:hover,
+body.dark-theme #gca-fab-dock.gca-open:not(.gca-dragging) button.gca-fab-primary:hover {
+  background: #4f8269;
+}
+
+
+#gca-overlay-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483642;
+  pointer-events: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+#gca-draw-surface {
+  position: fixed;
+  pointer-events: auto;
+  cursor: crosshair;
+  background: rgba(15, 23, 42, 0.06);
+  outline: 2px dashed rgba(239, 68, 68, 0.65);
+  outline-offset: -2px;
+  user-select: none;
+}
+
+#gca-draw-surface.gca-capturing {
+  background: transparent !important;
+  outline: none !important;
+}
+
+.gca-box {
+  position: absolute;
+  border: 2.5px solid #ef4444;
+  background: rgba(239, 68, 68, 0.10);
+  border-radius: 4px;
+  box-sizing: border-box;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.gca-box:hover {
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.gca-box.gca-draft {
+  border-style: dashed;
+  pointer-events: none;
+}
+
+.gca-badge {
+  position: absolute;
+  top: -13px;
+  left: -2px;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+
+.gca-box-preview {
+  position: absolute;
+  bottom: -24px;
+  left: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.gca-capturing .gca-box-preview {
+  display: none !important;
+}
+
+#gca-toolbar {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483645;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1f2937;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+}
+
+#gca-toolbar .gca-count {
+  font-weight: 700;
+  color: #4e7e4e;
+  padding-right: 8px;
+  border-right: 1px solid #e2e8f0;
+}
+
+#gca-toolbar button {
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #334155;
+  background: #f8fafc;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+#gca-toolbar button:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+#gca-toolbar button.gca-btn-send {
+  background: #4e7e4e;
+  border-color: #4e7e4e;
+  color: #fff;
+}
+
+#gca-toolbar button.gca-btn-send:hover {
+  background: #3f6a3f;
+}
+
+#gca-toolbar button.gca-btn-danger {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+#gca-toolbar button.gca-btn-danger:hover {
+  background: #fee2e2;
+}
+
+#gca-popover {
+  position: fixed;
+  z-index: 2147483646;
+  pointer-events: auto;
+  width: 280px;
+  background: #ffffff;
+  color: #1f2937;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+#gca-popover .gca-pop-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #3f6a3f;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#gca-popover textarea {
+  width: 100%;
+  min-height: 68px;
+  resize: vertical;
+  background: #f8fafc;
+  color: #1f2937;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+#gca-popover textarea:focus {
+  border-color: #4e7e4e;
+  background: #ffffff;
+}
+
+#gca-popover .gca-pop-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+#gca-popover .gca-pop-actions button {
+  border: none;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#gca-popover .gca-pop-del {
+  margin-right: auto;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+#gca-popover .gca-pop-cancel {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+#gca-popover .gca-pop-save {
+  background: #4e7e4e;
+  color: #fff;
+}
+
+/* Mode 1 Popover Reference Images (v1.4.0) */
+#gca-popover .gca-ref-strip {
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 7px;
+  background: #f8fafc;
+}
+#gca-popover .gca-ref-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: #475569;
+  margin-bottom: 5px;
+}
+#gca-popover .gca-ref-upload-btn {
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  font-size: 11px;
+  cursor: pointer;
+}
+#gca-popover .gca-ref-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#gca-popover .gca-ref-thumb {
+  position: relative;
+  width: 48px;
+  height: 38px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+}
+#gca-popover .gca-ref-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#gca-popover .gca-ref-thumb button {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(15, 23, 42, 0.78);
+  color: #fff;
+  font-size: 10px;
+  line-height: 15px;
+  cursor: pointer;
+}
+
+/* Vault Health Dot on #gca-orb-main (v1.4.0) */
+#gca-orb-main { position: relative; }
+#gca-vault-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  background: #94a3b8;
+  cursor: pointer;
+  z-index: 5;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+}
+#gca-vault-dot.is-green { background: #22c55e; }
+#gca-vault-dot.is-amber { background: #f59e0b; }
+#gca-vault-dot.is-red { background: #ef4444; }
+#gca-vault-dot.is-offline { background: #94a3b8; }
+
+/* Vault Status & Handoff Popover (attached to body, never <form>) */
+#gca-vault-popover {
+  position: fixed;
+  z-index: 2147483646;
+  width: 300px;
+  background: rgba(15, 23, 42, 0.97);
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 11px;
+  padding: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+#gca-vault-popover .gca-vp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+#gca-vault-popover .gca-vp-badge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(148,163,184,0.2);
+}
+#gca-vault-popover .gca-vp-badge.is-green { background: rgba(34,197,94,0.2); color: #86efac; }
+#gca-vault-popover .gca-vp-badge.is-amber { background: rgba(245,158,11,0.2); color: #fcd34d; }
+#gca-vault-popover .gca-vp-badge.is-red { background: rgba(239,68,68,0.2); color: #fca5a5; }
+#gca-vault-popover .gca-vp-meta { color: #cbd5e1; line-height: 1.5; margin-bottom: 9px; }
+#gca-vault-popover .gca-vp-tip { color: #94a3b8; font-size: 11px; margin-top: 4px; }
+#gca-vault-popover .gca-vp-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#gca-vault-popover .gca-vp-actions button {
+  flex: 1;
+  min-width: 90px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid #3b82f6;
+  background: rgba(59,130,246,0.16);
+  color: #dbeafe;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+#gca-vault-popover .gca-vp-actions button:hover { background: rgba(59,130,246,0.3); }
+#gca-vault-popover .gca-vp-status { margin-top: 7px; font-size: 11px; color: #86efac; }
+
+/* @@ Mention Popup (attached to body, never <form>) */
+#gca-mention-popup {
+  position: fixed;
+  z-index: 2147483647;
+  background: rgba(15, 23, 42, 0.98);
+  color: #e2e8f0;
+  border: 1px solid #3b82f6;
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+#gca-mention-popup .gca-mp-head {
+  padding: 7px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #93c5fd;
+  border-bottom: 1px solid #1e293b;
+  background: #0b1120;
+}
+#gca-mention-popup .gca-mp-list { max-height: 340px; overflow-y: auto; }
+#gca-mention-popup .gca-mp-item {
+  padding: 8px 11px;
+  border-bottom: 1px solid #1e293b;
+  cursor: pointer;
+}
+#gca-mention-popup .gca-mp-item.is-active { background: rgba(59, 130, 246, 0.16); }
+#gca-mention-popup .gca-mp-row-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; }
+#gca-mention-popup .gca-mp-tag { font-size: 11px; color: #94a3b8; font-weight: 400; white-space: nowrap; }
+#gca-mention-popup .gca-mp-snip { font-size: 11.5px; color: #cbd5e1; margin: 3px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gca-mention-popup .gca-mp-btns { display: flex; gap: 6px; }
+#gca-mention-popup .gca-mp-btns button {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-size: 11px;
+  cursor: pointer;
+}
+#gca-mention-popup .gca-mp-btns button:hover { border-color: #60a5fa; }
+#gca-mention-popup .gca-mp-empty { padding: 12px; font-size: 12px; color: #94a3b8; }
+
+#gca-toast {
+  position: fixed;
+  bottom: 58px;
+  right: 16px;
+  z-index: 2147483647;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1f2937;
+  border: 1px solid #c7dec7;
+  padding: 8px 13px;
+  border-radius: 10px;
+  font-size: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(10px);
+  max-width: 320px;
+  line-height: 1.45;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* =========================================================================
+   Compact Gemini Composer & Compact Inserted Image Preview (v1.3.1)
+   Pure vertical compression — NEVER sets width/max-width on composer root
+   so Voyager horizontal width sliders stay 100% unaffected.
+   Compatible with both Angular (input-area-v2) and React ([data-chat-composer-dock]).
+   ========================================================================= */
+
+/* 1. Strip hidden vertical min-height & padding from outer composer & intermediate React wrappers */
+html[data-gca-compact="true"] input-area-v2,
+html[data-gca-compact="true"] input-container .input-area-container,
+html[data-gca-compact="true"] [data-chat-composer-dock] {
+  min-height: 0 !important;
+  padding-top: 2px !important;
+  padding-bottom: 3px !important;
+}
+
+html[data-gca-compact="true"] input-area-v2 .text-input-field,
+html[data-gca-compact="true"] input-area-v2 .input-area,
+html[data-gca-compact="true"] [data-chat-composer-dock] form {
+  min-height: 0 !important;
+  padding-top: var(--gca-pad-y, 4px) !important;
+  padding-bottom: var(--gca-pad-y, 4px) !important;
+  gap: 2px !important;
+  row-gap: 2px !important;
+}
+
+/* Collapse empty vertical gap inside React wrappers holding the prompt editor */
+html[data-gca-compact="true"] [data-chat-composer-dock] form div:has([data-test-id="prompt-input"][data-lexical-editor="true"]) {
+  min-height: 0 !important;
+  padding-top: 1px !important;
+  padding-bottom: 1px !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  row-gap: 2px !important;
+}
+
+/* 2. Text editor area min-height & max-height (Angular Quill + React Lexical) */
+html[data-gca-compact="true"] input-area-v2 .text-input-field-main-area,
+html[data-gca-compact="true"] input-area-v2 .text-input-field_textarea-wrapper,
+html[data-gca-compact="true"] input-area-v2 rich-textarea,
+html[data-gca-compact="true"] [data-chat-composer-dock] form div:has(> [data-test-id="prompt-input"][data-lexical-editor="true"]) {
+  min-height: var(--gca-input-min-h, 20px) !important;
+  max-height: var(--gca-input-max-h, 160px) !important;
+  height: auto !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html[data-gca-compact="true"] input-area-v2 rich-textarea .ql-editor,
+html[data-gca-compact="true"] input-area-v2 div.ql-editor[contenteditable="true"],
+html[data-gca-compact="true"] [data-chat-composer-dock] form [data-test-id="prompt-input"][data-lexical-editor="true"],
+html[data-gca-compact="true"] [data-chat-composer-dock] form [role="textbox"][contenteditable="true"] {
+  min-height: var(--gca-input-min-h, 20px) !important;
+  max-height: var(--gca-input-max-h, 160px) !important;
+  height: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  scrollbar-gutter: auto !important;
+  padding-top: 1px !important;
+  padding-bottom: 1px !important;
+  line-height: 1.32 !important;
+  box-sizing: border-box !important;
+}
+
+html[data-gca-compact="true"] input-area-v2 .ql-editor p,
+html[data-gca-compact="true"] [data-chat-composer-dock] form [data-test-id="prompt-input"] p {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  line-height: 1.32 !important;
+}
+
+/* 3. Bottom toolbar row tightening inside composer (Angular + React)
+      Strictly excludes [data-gca-att="strip"] and its descendants so PDF/file cards & their (x) buttons are NEVER crushed! */
+html[data-gca-compact="true"] input-area-v2 .input-buttons-wrapper-bottom,
+html[data-gca-compact="true"] input-area-v2 .leading-actions-wrapper,
+html[data-gca-compact="true"] input-area-v2 .trailing-actions-wrapper,
+html[data-gca-compact="true"] [data-chat-composer-dock] form div:has(button):not(:has([contenteditable="true"])):not(:has(img:is([src^="blob:"], [src^="data:"], [src*="googleusercontent.com"]))):not([data-gca-att="strip"]):not([data-gca-att="strip"] *):not(:has([data-gca-att="strip"])) {
+  min-height: var(--gca-bar-h, 30px) !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+html[data-gca-compact="true"] [data-chat-composer-dock] form div:has(button):not(:has([contenteditable="true"])):not(:has(img:is([src^="blob:"], [src^="data:"], [src*="googleusercontent.com"]))):not([data-gca-att="strip"]):not([data-gca-att="strip"] *):not(:has([data-gca-att="strip"])) button {
+  height: var(--gca-bar-h, 30px) !important;
+  min-height: var(--gca-bar-h, 30px) !important;
+}
+
+/* 4. Universal layout-safe attachment strip scaling (v1.3.7)
+      Uses React-proof data-gca-att="strip" + native Chromium CSS `zoom` on the outer attachment
+      container ONLY — NEVER wiped by React className updates and NEVER mutates internal card styles! */
+html[data-gca-compact="true"] [data-gca-att="strip"] {
+  zoom: var(--gca-att-scale, 0.6) !important;
+  max-height: 148px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding-top: 6px !important;
+  padding-bottom: 4px !important;
+  margin-top: 0 !important;
+  margin-bottom: 2px !important;
+  scrollbar-width: thin !important;
+}
+
+html[data-gca-compact="true"] [data-gca-att="strip"]::-webkit-scrollbar {
+  height: 4px !important;
+}
+
+html[data-gca-compact="true"] [data-gca-att="strip"]::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35) !important;
+  border-radius: 999px !important;
+}
+
+html[data-gca-compact="true"] [data-gca-att="strip"] > ul,
+html[data-gca-compact="true"] [data-gca-att="strip"] > div {
+  flex-wrap: nowrap !important;
+}
+
+html[data-gca-compact="true"] [data-gca-att="strip"] button {
+  pointer-events: auto !important;
+  z-index: 4 !important;
+}
+
+html[data-gca-compact="true"] img[data-gca-att="img"] {
+  cursor: zoom-in !important;
+}
+
+/* 5. Inline non-jumping composer layout (v1.3.7):
+      Uses React-proof data-gca-role / data-gca-cols / data-gca-col attributes (NEVER wiped when
+      React updates className or style during 1->2 line wrap!), and locks inner editor horizontal
+      padding so 1-line and 2-line states have IDENTICAL text width — zero vertical oscillation! */
+@media (min-width: 540px) {
+  html[data-gca-inline="true"] [data-gca-role="host"] {
+    display: grid !important;
+    grid-template-columns: var(--gca-inline-cols, max-content minmax(0, 1fr) max-content) !important;
+    align-items: center !important;
+    column-gap: 8px !important;
+    row-gap: 4px !important;
+    transition: none !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="host"][data-gca-cols="1-1"] {
+    grid-template-columns: max-content minmax(0, 1fr) max-content !important;
+  }
+  html[data-gca-inline="true"] [data-gca-role="host"][data-gca-cols="1-2"] {
+    grid-template-columns: max-content minmax(0, 1fr) repeat(2, max-content) !important;
+  }
+  html[data-gca-inline="true"] [data-gca-role="host"][data-gca-cols="1-3"] {
+    grid-template-columns: max-content minmax(0, 1fr) repeat(3, max-content) !important;
+  }
+  html[data-gca-inline="true"] [data-gca-role="host"][data-gca-cols="2-1"] {
+    grid-template-columns: repeat(2, max-content) minmax(0, 1fr) max-content !important;
+  }
+  html[data-gca-inline="true"] [data-gca-role="host"][data-gca-cols="2-2"] {
+    grid-template-columns: repeat(2, max-content) minmax(0, 1fr) repeat(2, max-content) !important;
+  }
+  html[data-gca-inline="true"] [data-gca-role="host"][data-gca-cols="2-3"] {
+    grid-template-columns: repeat(2, max-content) minmax(0, 1fr) repeat(3, max-content) !important;
+  }
+  html[data-gca-inline="true"] [data-gca-role="host"][data-gca-cols="3-1"] {
+    grid-template-columns: repeat(3, max-content) minmax(0, 1fr) max-content !important;
+  }
+  html[data-gca-inline="true"] [data-gca-role="host"][data-gca-cols="3-2"] {
+    grid-template-columns: repeat(3, max-content) minmax(0, 1fr) repeat(2, max-content) !important;
+  }
+  html[data-gca-inline="true"] [data-gca-role="host"][data-gca-cols="3-3"] {
+    grid-template-columns: repeat(3, max-content) minmax(0, 1fr) repeat(3, max-content) !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="host"] > [data-gca-att="strip"],
+  html[data-gca-inline="true"] [data-gca-role="host"] > *:has([data-gca-att="strip"]) {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    justify-self: stretch !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="host"] > :not([data-gca-role]):not([data-gca-att="strip"]):not(:has([data-gca-att="strip"])):not([role="menu"]):not([role="listbox"]):not([role="dialog"]):not([role="tooltip"]) {
+    grid-column: 1 / -1 !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="bar"] {
+    display: contents !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="spacer"] {
+    display: none !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="left"] {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    grid-column: var(--gca-grid-col, 1) !important;
+    grid-row: 2 !important;
+    align-self: end !important;
+    height: auto !important;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 2px !important;
+    min-width: 34px !important;
+    width: auto !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 6 !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="left"] > *,
+  html[data-gca-inline="true"] [data-gca-role="left"] > * > button {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    min-width: 32px !important;
+    flex-shrink: 0 !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="editor"] {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    grid-column: var(--gca-grid-col, 2) !important;
+    grid-row: 2 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    align-self: center !important;
+    margin: 0 !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+    box-sizing: border-box !important;
+    transition: none !important;
+    z-index: 2 !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="editor"] div:has([data-test-id="prompt-input"][data-lexical-editor="true"]),
+  html[data-gca-inline="true"] [data-gca-role="editor"] rich-textarea {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    transition: none !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="editor"] [data-test-id="prompt-input"][data-lexical-editor="true"],
+  html[data-gca-inline="true"] [data-gca-role="editor"] .ql-editor[contenteditable="true"],
+  html[data-gca-inline="true"] [data-gca-role="editor"] [role="textbox"][contenteditable="true"] {
+    padding-left: 2px !important;
+    padding-right: 4px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    transition: none !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="right"] {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    grid-column: var(--gca-grid-col, 3) !important;
+    grid-row: 2 !important;
+    align-self: end !important;
+    height: auto !important;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 4px !important;
+    width: auto !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 6 !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-role="right"] > * {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+  }
+
+  html[data-gca-inline="true"] [data-gca-col="1"] { grid-column: 1 !important; }
+  html[data-gca-inline="true"] [data-gca-col="2"] { grid-column: 2 !important; }
+  html[data-gca-inline="true"] [data-gca-col="3"] { grid-column: 3 !important; }
+  html[data-gca-inline="true"] [data-gca-col="4"] { grid-column: 4 !important; }
+  html[data-gca-inline="true"] [data-gca-col="5"] { grid-column: 5 !important; }
+  html[data-gca-inline="true"] [data-gca-col="6"] { grid-column: 6 !important; }
+  html[data-gca-inline="true"] [data-gca-col="7"] { grid-column: 7 !important; }
+  html[data-gca-inline="true"] [data-gca-col="8"] { grid-column: 8 !important; }
+}
+
+/* 7. Crystal-clear floating HD hover preview above composer when hovering any compact image thumbnail */
+#gca-img-hover-preview {
+  position: fixed;
+  z-index: 2147483646;
+  pointer-events: none;
+  display: none;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(203, 213, 225, 0.28);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.36);
+  backdrop-filter: blur(8px);
+}
+
+#gca-img-hover-preview.gca-show {
+  display: block;
+}
+
+#gca-img-hover-preview img {
+  display: block;
+  max-width: 440px;
+  max-height: 300px;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+/* 8. Right-Side Push Layout for Vault & Hub Sidebar (v1.5.0)
+      Shrinks <body> cleanly so Voyager width sliders & Gemini layout stay intact. */
+html[data-gca-sidebar-open="true"][data-gca-sidebar-mode="push"] {
+  --gca-sidebar-w: 390px;
+}
+
+html[data-gca-sidebar-open="true"][data-gca-sidebar-mode="push"] body {
+  margin-right: var(--gca-sidebar-w, 390px) !important;
+  width: calc(100vw - var(--gca-sidebar-w, 390px)) !important;
+  max-width: calc(100vw - var(--gca-sidebar-w, 390px)) !important;
+  overflow-x: hidden !important;
+  transition: margin-right 0.2s ease, width 0.2s ease !important;
+}

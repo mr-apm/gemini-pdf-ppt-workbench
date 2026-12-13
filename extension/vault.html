@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini 本地对话记忆库 & 审计看板</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f131b;
+      --panel: #171d28;
+      --panel-2: #1e2635;
+      --border: #2a3447;
+      --text: #e6edf7;
+      --muted: #93a1b8;
+      --accent: #4c8dff;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(76, 141, 255, 0.16);
+      color: #8ab4ff;
+      border: 1px solid rgba(76, 141, 255, 0.35);
+    }
+    .pill.offline { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .search-bar { display: flex; gap: 8px; flex: 1; max-width: 540px; }
+    input[type="search"] {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0d1118;
+      color: var(--text);
+      font-size: 13px;
+    }
+    button {
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 340px 1fr 330px;
+      min-height: 0;
+    }
+    .col {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .col:last-child { border-right: none; }
+    .col-title {
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .scroll { flex: 1; overflow-y: auto; padding: 10px; }
+    .chat-card {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .chat-card.active { border-color: var(--accent); background: rgba(76, 141, 255, 0.1); }
+    .chat-card-title { font-weight: 600; font-size: 13px; margin-bottom: 5px; line-height: 1.35; }
+    .chat-card-meta { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+    .chat-card-snip { font-size: 11.5px; color: #b7c3d6; margin-top: 6px; line-height: 1.4; max-height: 36px; overflow: hidden; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+    .dot.green { background: var(--green); }
+    .dot.amber { background: var(--amber); }
+    .dot.red { background: var(--red); }
+    .vault-folder-group { margin-bottom: 10px; }
+    .vault-folder-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 6px;
+    }
+    .vault-folder-head:hover { border-color: var(--accent); }
+    .vault-folder-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+    .vault-folder-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vault-folder-body { padding-left: 10px; border-left: 2px solid var(--border); margin-left: 6px; }
+    .folder-pill {
+      display: inline-block;
+      margin-top: 4px;
+      margin-left: 6px;
+      font-size: 11px;
+      color: #8ab4ff;
+    }
+    .detail-toolbar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .detail-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #dbe4f3;
+    }
+    .audit-item, .proj-item {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .audit-item .top { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Gemini 本地对话记忆库 (Chat Vault)</span>
+      <span class="pill" id="bridge-status">连接中...</span>
+    </div>
+    <div class="search-bar">
+      <input type="search" id="search-input" placeholder="输入关键词搜索历史对话、Handoff 或片段..." />
+      <button class="primary" id="btn-search">搜索</button>
+      <button id="btn-refresh">刷新</button>
+      <button id="btn-reconcile-vault" title="对照最近读取到的 Gemini 左侧栏清理已删除对话">清理已删对话</button>
+    </div>
+    <div class="muted" id="stats-summary">加载中...</div>
+  </header>
+
+  <main>
+    <section class="col">
+      <div class="col-title">
+        <span>已存档对话列表</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btn-toggle-folder-view" style="padding:2px 8px;font-size:11px;">按文件夹</button>
+          <span id="chat-count">0 条</span>
+        </div>
+      </div>
+      <div class="scroll" id="chat-list"></div>
+    </section>
+
+    <section class="col">
+      <div class="detail-toolbar">
+        <div>
+          <strong id="detail-title">请选择左侧对话</strong>
+          <div class="muted" id="detail-meta">支持一键生成 Handoff 接力简报或在 Gemini 输入框通过 @@ 引用</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btn-view-turns">完整记录</button>
+          <button id="btn-view-handoff">Handoff 简报</button>
+          <button class="primary" id="btn-gen-handoff">生成 Handoff</button>
+          <button id="btn-copy-md">复制内容</button>
+          <button id="btn-open-url">打开原链接</button>
+          <button class="danger" id="btn-del-chat">删除</button>
+        </div>
+      </div>
+      <div class="detail-body" id="detail-body">点击左侧任意存档对话以查看正文或生成接力简报。</div>
+    </section>
+
+    <section class="col">
+      <div class="col-title">
+        <span>实时批注项目 &amp; Hub 只读审计</span>
+      </div>
+      <div class="scroll">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#9bb7f0;">Live Preview 绑定项目</div>
+        <div id="preview-projects" style="margin-bottom:14px;"></div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#9bb7f0;">最近 Hub 执行记录（只读尾部）</div>
+        <div id="audit-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="vault.js"></script>
+</body>
+</html>

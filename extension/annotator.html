@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多页 PDF / PPT 跨页框选批注工作台</title>
+  <link rel="stylesheet" href="annotator.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">框</div>
+      <div>
+        <div class="brand-title">PDF / PPT 跨页框选批注工作台</div>
+        <div class="brand-sub" id="doc-name">未加载文档 · 离线 pdf.js 引擎</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-emerald" id="btn-import-gemini" title="免下载直接抓取 Gemini 当前预览的 PDF 或 PPT 页面">接入 Gemini 当前文档</button>
+      <button class="btn btn-secondary" id="btn-bind-live" title="绑定本机 .pptx/.docx/.pdf 开启增量热重载与幽灵对比闭环">绑定实时监听</button>
+      <span class="live-status-pill" id="live-status-pill" style="display:none;">未监听</span>
+      <button class="btn btn-ghost" id="btn-toggle-ghost" style="display:none;" title="显示/隐藏上一轮未关闭批注的半透明幽灵框">幽灵对比: 开</button>
+      <label class="btn btn-secondary" for="file-input">打开本地 PPT / PDF / 图片</label>
+      <input id="file-input" type="file" accept=".pdf,.pptx,.ppt,.docx,.doc,image/png,image/jpeg,image/webp" multiple hidden />
+
+      <div class="zoom-group">
+        <button class="btn btn-ghost" id="btn-zoom-out" title="缩小">−</button>
+        <span id="zoom-label">100%</span>
+        <button class="btn btn-ghost" id="btn-zoom-in" title="放大">+</button>
+      </div>
+
+      <button class="btn btn-secondary" id="btn-copy-md" disabled>复制 MD 清单</button>
+      <button class="btn btn-primary" id="btn-export-zip" disabled>导出 ZIP（图+MD）</button>
+      <button class="btn btn-accent" id="btn-send-gemini" disabled title="将标注图（最多10张）与清单直接填入已打开的 Gemini 输入框">发送到 Gemini</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Page Navigation Rail -->
+    <aside class="page-rail" id="page-rail">
+      <div class="rail-header">页面列表 <span id="page-count-badge">0 页</span></div>
+      <div class="rail-list" id="page-list"></div>
+    </aside>
+
+    <!-- Center Scrollable Document Stage -->
+    <section class="stage-wrap" id="stage-wrap">
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-card">
+          <div class="drop-icon">📄</div>
+          <h2>拖入本地 PPT / PDF / Word 或页面图片</h2>
+          <p>支持直接拖入 <b>.pptx / .ppt / .docx</b>（自动调用本机 Office 转高清 PDF 渲染）、多页 PDF 或图片，跨页红框批注后一键回传 Gemini。</p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"><button class="btn btn-emerald btn-lg" id="btn-drop-import-gemini">一键接入 Gemini 当前文档（免下载）</button><label class="btn btn-secondary btn-lg" for="file-input">选择本地文件</label></div>
+          <div class="drop-tips">
+            <span>操作提示：在任意页面上直接按住左键拖拽即可画红框；按 <b>Ctrl+Z</b> 撤销最后一个框。</span>
+          </div>
+        </div>
+      </div>
+      <div class="pages-container" id="pages-container" style="display:none;"></div>
+    </section>
+
+    <!-- Right Resizer Handle & Dual-Tab Sidebar -->
+    <div class="sidebar-resizer" id="sidebar-resizer" title="拖拽调节右侧栏宽度（双击恢复默认）"></div>
+
+    <aside class="comment-sidebar" id="comment-sidebar">
+      <div class="sidebar-tabs" role="tablist" aria-label="右侧栏面板切换">
+        <button type="button" class="sidebar-tab active" id="tab-btn-annotations" data-side-tab="annotations" role="tab" aria-selected="true">
+          <span>批注区</span>
+          <span class="total-badge" id="total-ann-badge">0 处</span>
+        </button>
+        <button type="button" class="sidebar-tab" id="tab-btn-layouts" data-side-tab="layouts" role="tab" aria-selected="false">
+          <span>排版样本</span>
+          <span class="layout-count-badge" id="layout-count-badge">0</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: Annotations -->
+      <div class="sidebar-panel" id="panel-annotations">
+        <div class="prompt-prefix-box">
+          <label for="prompt-prefix">给 AI 的总指令（导出 Markdown 开头）</label>
+          <textarea id="prompt-prefix" rows="2">请根据以下带红框编号的页面标注图与逐页批注清单，精准修改文档/PPT 对应区域，保持其余版式与风格一致：</textarea>
+        </div>
+
+        <div class="comment-list" id="comment-list">
+          <div class="empty-hint">加载文档后，在页面上拖拽画红框，批注会按页汇总显示在这里。</div>
+        </div>
+
+        <div class="sidebar-footer">
+          <button class="btn btn-danger-ghost" id="btn-clear-all" disabled>清空全部批注</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Local PPT Layout Sample Library -->
+      <div class="sidebar-panel" id="panel-layouts" style="display:none;">
+        <div class="layout-toolbar">
+          <div class="layout-toolbar-row">
+            <select id="layout-category-select" title="按子文件夹分类筛选">
+              <option value="">全部分类</option>
+            </select>
+            <button type="button" class="btn btn-secondary layout-refresh-btn" id="layout-refresh-btn" title="重新扫描本地 PPT 排版库">↻ 刷新</button>
+          </div>
+          <div class="layout-toolbar-row">
+            <input type="search" id="layout-search-input" placeholder="按文件名或分类搜索样本..." />
+          </div>
+          <div class="layout-target-bar">
+            <span id="layout-target-hint">插入目标：自动挂载当前页</span>
+            <span class="layout-gesture-hint">单击放大 · 双击插图</span>
+          </div>
+        </div>
+
+        <div class="layout-grid-wrap" id="layout-grid-wrap">
+          <div class="layout-grid" id="layout-grid"></div>
+          <div class="layout-state-box" id="layout-state-box" style="display:none;"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Inline Comment Popover -->
+  <div class="popover" id="ann-popover" style="display:none;">
+    <div class="popover-head">
+      <span id="pop-title">批注 #1</span>
+      <span class="pop-tip">Enter 保存 · 支持 Ctrl+V 贴参考图</span>
+    </div>
+    <textarea id="pop-textarea" placeholder="输入对该红框区域的修改意见..."></textarea>
+    <div class="pop-ref-strip" id="pop-ref-strip">
+      <div class="pop-ref-head">
+        <span>参考图（Ctrl+V 粘贴 / 拖拽 / 上传）</span>
+        <button type="button" class="btn btn-ghost pop-ref-upload-btn" id="pop-ref-btn">+ 上传图片</button>
+        <input type="file" id="pop-ref-file" accept="image/*" multiple hidden />
+      </div>
+      <div class="pop-ref-thumbs" id="pop-ref-thumbs"></div>
+    </div>
+    <div class="popover-actions">
+      <button class="btn btn-danger-ghost" id="pop-del">删除</button>
+      <button type="button" class="btn btn-secondary" id="pop-redraw" title="保留文字与参考图，重新拖拽框选该区域范围">重画选区</button>
+      <button class="btn btn-secondary" id="pop-cancel">取消</button>
+      <button class="btn btn-primary" id="pop-save">保存</button>
+    </div>
+  </div>
+
+  <!-- Live Watch Bind Modal -->
+  <div class="live-modal" id="live-bind-modal" style="display:none;">
+    <div class="live-modal-card">
+      <div class="live-modal-head">
+        <span>绑定本机文档 · 增量热重载与幽灵对比</span>
+        <button type="button" class="btn btn-ghost" id="live-modal-close">✕</button>
+      </div>
+      <div class="live-modal-body">
+        <label for="live-source-path">本机绝对路径（支持 .pptx / .ppt / .docx / .pdf）</label>
+        <input type="text" id="live-source-path" placeholder="例如：C:\path\to\slides.pptx 或 /Users/you/slides.pptx" />
+        <div class="live-modal-actions">
+          <button type="button" class="btn btn-primary" id="live-modal-bind">绑定并开启 Live Watch</button>
+          <button type="button" class="btn btn-secondary" id="live-modal-render-now" style="display:none;">立即重渲</button>
+          <button type="button" class="btn btn-danger-ghost" id="live-modal-unbind" style="display:none;">停止监听</button>
+        </div>
+        <div class="live-recent-title">最近绑定项目</div>
+        <div class="live-recent-list" id="live-recent-list">加载中...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layout Sample Lightbox Preview Modal -->
+  <div class="layout-lightbox" id="layout-lightbox" style="display:none;">
+    <div class="lightbox-card" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+      <div class="lightbox-head">
+        <div class="lightbox-title-wrap">
+          <span class="lightbox-title" id="lightbox-title">排版样本预览</span>
+          <span class="lightbox-cat" id="lightbox-cat"></span>
+          <span class="lightbox-counter" id="lightbox-counter"></span>
+        </div>
+        <button type="button" class="btn btn-ghost" id="lightbox-close" title="关闭 (ESC)">✕</button>
+      </div>
+      <div class="lightbox-body">
+        <button type="button" class="lightbox-nav lightbox-prev" id="lightbox-prev" title="上一张 (←)" aria-label="上一张">‹</button>
+        <div class="lightbox-loading" id="lightbox-loading">正在加载高清原图...</div>
+        <img class="lightbox-img" id="lightbox-img" alt="排版样本大图预览" />
+        <button type="button" class="lightbox-nav lightbox-next" id="lightbox-next" title="下一张 (→)" aria-label="下一张">›</button>
+      </div>
+      <div class="lightbox-foot">
+        <div class="lightbox-rate-wrap">
+          <span class="lightbox-rate-label">样本星级：</span>
+          <div class="lightbox-stars" id="lightbox-stars"></div>
+        </div>
+        <button type="button" class="btn btn-accent" id="lightbox-insert-btn">+ 插入到评论区</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" style="display:none;"></div>
+
+  <script src="lib/pdf.min.js"></script>
+  <script src="lib/mini-zip.js"></script>
+  <script src="upload-bridge-config.js"></script>
+  <script src="annotator.js"></script>
+</body>
+</html>

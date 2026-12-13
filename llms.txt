@@ -1,0 +1,9 @@
+# Gemini PDF / PPT Workbench
+
+> Chrome MV3 visual annotation workbench for Gemini Web (Canvas, multi-page PDF/PPT/HTML decks, Live Watch hot-reload, PPT geometry lint, layout reference library, Chat Vault & @@ mentions).
+
+## For AI Agents Installing This Repo
+- Follow [AGENT_INSTALL.md](./AGENT_INSTALL.md) for deterministic one-command setup on Windows (`scripts/install.ps1`) and macOS/Linux (`scripts/install.sh`).
+- Overview & manual instructions: [README.md](./README.md)
+- Chrome extension directory to load unpacked: `extension/`
+- Local companion bridge entry point: `companion-bridge/companion-bridge.mjs` (default `127.0.0.1:28797`)

@@ -1,0 +1,84 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini Canvas & PDF 框选批注器",
+  "version": "1.5.13",
+  "description": "支持在 Gemini 网页端 Canvas 框选评论回填、离线 pdf.js 跨页批注工作台（含本地 PPT 排版样本库）、PPT/Doc 增量热重载与幽灵对比、本地 Chat Vault 增量归档与 @@ 跨对话引用，以及 Local Master Hub 本机服务一键启停。",
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "scripting",
+    "storage",
+    "alarms",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "https://gemini.google.com/*",
+    "https://share.gemini.google/*",
+    "https://*.usercontent.goog/*",
+    "https://*.googleusercontent.com/*",
+    "https://drive.google.com/*",
+    "https://docs.google.com/*",
+    "http://127.0.0.1:28795/*",
+    "http://127.0.0.1:28796/*",
+    "http://127.0.0.1:28797/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Gemini Canvas & PDF 框选批注器",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "content.js",
+        "upload-content.js",
+        "vault-sync.js",
+        "vault-mention.js",
+        "sidebar.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "toggle-canvas-annotator": {
+      "suggested_key": {
+        "default": "Alt+A"
+      },
+      "description": "在 Gemini 网页端开启/关闭 Canvas 框选标注模式"
+    },
+    "capture-slide-to-workbench": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "将当前 Gemini 预览页一键抓入 PDF 批注工作台（支持连续翻页追加）"
+    },
+    "toggle-vault-sidebar": {
+      "suggested_key": {
+        "default": "Alt+B"
+      },
+      "description": "在 Gemini 网页端展开/收起右侧 Vault & Hub 中控侧边栏"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}
